@@ -1,0 +1,13 @@
+format=msx-mame-catalog-v1
+license=CC0-1.0
+commit=bd2c71cdf156f12fe63316caa682548df1855327
+msx1_cart.xml.sha256=1243c1b1732b9eb0214331223bdfc6e04eb9d9fca90fbfb3a8885768d580a016
+msx2_cart.xml.sha256=0000e7afe0137393da5b7fead960676ad914dfffc81f3f621a468a30d2fa586f
+parts=2333
+non_single_rom_parts=13
+entries=2329
+supported=2165
+unsupported=164
+profile_counts={0: 163, 1: 1430, 2: 279, 3: 24, 4: 183, 5: 97, 6: 54, 7: 61, 8: 1, 9: 14, 10: 14, 11: 8, 12: 1}
+records.sha256=e8a86e6ddf9b647096d1f4f2a16c6e2bb8c5248476e0ae884c7bea3f03028ea9
+strings.sha256=e40a6eb6844240c5d6af8a9439421ab116d7cb487d41899e2b526b72d51998bf

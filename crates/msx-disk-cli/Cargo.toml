@@ -1,0 +1,17 @@
+[package]
+name = "msx-disk-cli"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.90"
+publish = false
+
+[[bin]]
+name = "msx-disk"
+path = "src/main.rs"
+
+[dependencies]
+msx-disk-image = { path = "../msx-disk-image" }
+msx-disk-storage = { path = "../msx-disk-storage" }
+
+[lints.rust]
+unsafe_code = "forbid"

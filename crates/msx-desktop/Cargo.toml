@@ -1,0 +1,39 @@
+[package]
+name = "msx-desktop"
+version = "1.1.1"
+edition = "2024"
+rust-version = "1.90"
+publish = false
+default-run = "sony-msx-desktop"
+
+[lib]
+name = "msx_desktop"
+path = "src/lib.rs"
+
+[[bin]]
+name = "sony-msx-desktop"
+path = "src/main.rs"
+
+[dependencies]
+sony-msx = { path = "../.." }
+msx-session = { path = "../msx-session" }
+msx-disk-storage = { path = "../msx-disk-storage" }
+msx-media-library = { path = "../msx-media-library" }
+eframe = { version = "=0.33.3", default-features = false, features = ["default_fonts", "wgpu", "glow", "accesskit", "x11", "wayland"] }
+egui = { version = "=0.33.3", default-features = false, features = ["default_fonts"] }
+cpal = "=0.16.0"
+gilrs = "=0.11.0"
+rfd = "=0.15.4"
+wgpu = { version = "=27.0.1", default-features = false, features = ["std", "dx12", "vulkan", "metal", "wgsl"] }
+
+ureq = { version = "=3.6.0", default-features = false, features = ["rustls-no-provider", "rustls-webpki-roots"] }
+rustls = { version = "=0.23.48", default-features = false, features = ["std", "ring", "tls12"] }
+serde = { version = "=1.0.229", features = ["derive"] }
+serde_json = "=1.0.154"
+sha2 = "=0.10.9"
+semver = "=1.0.28"
+tempfile = "=3.27.0"
+url = "=2.5.9"
+
+[lints.rust]
+unsafe_code = "forbid"

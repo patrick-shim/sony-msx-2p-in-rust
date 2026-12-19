@@ -1,0 +1,16 @@
+[package]
+name = "msx-session"
+version = "0.4.0"
+edition = "2024"
+rust-version = "1.90"
+publish = false
+
+[dependencies]
+sony-msx = { path = "../.." }
+msx-disk-image = { path = "../msx-disk-image" }
+msx-disk-storage = { path = "../msx-disk-storage" }
+msx-software-db = { path = "../msx-software-db" }
+msx-cassette-image = { path = "../msx-cassette-image" }
+
+[lints.rust]
+unsafe_code = "forbid"

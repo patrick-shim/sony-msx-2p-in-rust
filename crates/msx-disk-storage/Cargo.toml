@@ -1,0 +1,12 @@
+[package]
+name = "msx-disk-storage"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.90"
+publish = false
+
+[dependencies]
+msx-disk-image = { path = "../msx-disk-image" }
+
+[lints.rust]
+unsafe_code = "forbid"

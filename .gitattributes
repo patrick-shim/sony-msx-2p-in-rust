@@ -1,0 +1,13 @@
+* text=auto eol=lf
+*.png binary
+*.ico binary
+*.exe binary
+*.rom binary
+*.sram binary
+packaging/seed/** -text
+*.icns binary
+*.bin binary
+*.strings -text
+*.provenance -text
+packaging/windows/notices/GPL-2.0.txt -text
+packaging/seed/manifest.json text eol=lf

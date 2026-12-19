@@ -1,0 +1,10 @@
+[package]
+name = "msx-software-db"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.90"
+publish = false
+description = "Independent bounded reader for user-supplied MSX cartridge metadata"
+
+[lints.rust]
+unsafe_code = "forbid"

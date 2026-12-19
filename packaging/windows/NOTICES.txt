@@ -1,0 +1,19 @@
+MSX Studio
+
+The installer includes Sony HB-F1XV firmware, the FM-PAC ROM and a blank
+starter battery for slot 2. Existing workspace files take priority.
+The installer excludes personal game saves, games, disks and settings.
+
+If included, assets/local/catalogs/softwaredb.xml is user-supplied openMSX
+metadata. Copyright/credits remain intact in the unchanged source XML.
+notices/softwaredb-GPL-2.0.txt supplies the full GNU GPL version 2 text, and
+notices/softwaredb-source.txt records its source and SHA256 provenance.
+It is separate from MSX Studio's independently generated CC0 MAME index;
+notices/CC0-1.0.txt and mame-msx.provenance accompany that index.
+
+Sony, MSX and other product names belong to their respective owners. MSX
+Studio is an independent project and is not affiliated with Sony or Microsoft.
+
+Uninstalling removes the program and its bundled assets, and preserves the
+separate data directory chosen during setup. Back up that directory to keep
+your library, settings, writable disks and battery-backed saves.

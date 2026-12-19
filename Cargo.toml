@@ -1,0 +1,38 @@
+[package]
+name = "sony-msx"
+version = "0.8.2"
+edition = "2024"
+rust-version = "1.90"
+description = "A modular, deterministic Sony HB-F1XV emulator written in Rust"
+publish = false
+default-run = "sony-msx"
+
+[workspace]
+members = ["crates/msx-disk-image", "crates/msx-disk-storage", "crates/msx-disk-cli", "crates/msx-session", "crates/msx-desktop", "crates/msx-media-library", "crates/msx-rom-catalog-import", "crates/msx-software-db", "crates/msx-cassette-image"]
+default-members = [".", "crates/msx-disk-image", "crates/msx-disk-storage", "crates/msx-disk-cli", "crates/msx-session", "crates/msx-desktop", "crates/msx-media-library", "crates/msx-rom-catalog-import", "crates/msx-software-db", "crates/msx-cassette-image"]
+resolver = "3"
+
+[dependencies]
+msx-disk-image = { path = "crates/msx-disk-image" }
+msx-disk-storage = { path = "crates/msx-disk-storage" }
+msx-cassette-image = { path = "crates/msx-cassette-image" }
+
+[dev-dependencies]
+msx-disk-cli = { path = "crates/msx-disk-cli" }
+
+[lib]
+name = "sony_msx"
+path = "src/lib.rs"
+
+[[bin]]
+name = "sony-msx"
+path = "src/main.rs"
+
+[profile.release]
+debug = 1
+
+[profile.test]
+opt-level = 2
+
+[lints.rust]
+unsafe_code = "forbid"

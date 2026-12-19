@@ -1,0 +1,52 @@
+[
+  {
+    "Path": "local/bios/f1xvbios.rom",
+    "Bytes": 32768,
+    "SHA256": "75adcdb462137c61fa570a2773a8d27ce3eeaf18873b3ac500492b594a1a1b93"
+  },
+  {
+    "Path": "local/bios/f1xvdisk.rom",
+    "Bytes": 16384,
+    "SHA256": "b9e0f8db66c06069eae881096245666b798dcdc0461afb415a45a95476be8f9b"
+  },
+  {
+    "Path": "local/bios/f1xvext.rom",
+    "Bytes": 16384,
+    "SHA256": "36000685128f95ff515a128973f8d439116c1a1a8e38c1777293a428894434a2"
+  },
+  {
+    "Path": "local/bios/f1xvfirm.rom",
+    "Bytes": 1048576,
+    "SHA256": "c78c13996a406ee69c2a6b988c53a68b649affabef6e4599e6ea507d5387f044"
+  },
+  {
+    "Path": "local/bios/f1xvkdr.rom",
+    "Bytes": 32768,
+    "SHA256": "9fb7ef5003fcb953f46ffe5bab399832d8175f53cccb763d8c454a91bc2429fd"
+  },
+  {
+    "Path": "local/bios/f1xvkfn.rom",
+    "Bytes": 262144,
+    "SHA256": "3c9f60fda25b42978612cff1b979de8a0f8deeaf9957db957f0e5c7c10263d8e"
+  },
+  {
+    "Path": "local/bios/f1xvmus.rom",
+    "Bytes": 16384,
+    "SHA256": "29325437196ec7fc7b39b25a87f6981805bd8cb302acf4708f504fb1fb89108b"
+  },
+  {
+    "Path": "roms/fmpac/fmpac.rom",
+    "Bytes": 65536,
+    "SHA256": "3cfe44646b69a622656b96305f1b975f48ca018839f7946895f7a1352d9720aa"
+  },
+  {
+    "Path": "local/saves/cart2-FMPAC-3cfe44646b69a622656b96305f1b975f48ca018839f7946895f7a1352d9720aa.sram",
+    "Bytes": 8206,
+    "SHA256": "6076aa21b7532200adc5a5f2f19d3ce9f7c658e897ef61f0c00ca82059fcafdc"
+  },
+  {
+    "Path": "local/catalogs/softwaredb.xml",
+    "Bytes": 1564568,
+    "SHA256": "24683fef48b26ecf25d3e15b64bf833a0265167feec52a849dc300342155bfc9"
+  }
+]
