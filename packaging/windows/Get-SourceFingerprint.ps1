@@ -7,7 +7,7 @@ function Get-SourceFingerprint([string]$Workspace) {
             }
         }
     }
-    $paths.Add('Cargo.toml'); $paths.Add('Cargo.lock'); $paths.Add('packaging/Copy-ReleaseResources.ps1')
+    $paths.Add('Cargo.toml'); $paths.Add('Cargo.lock'); $paths.Add('packaging/Copy-ReleaseResources.ps1'); $paths.Add('packaging/Get-RunnerTarget.ps1')
     $paths.Sort([StringComparer]::Ordinal)
     $rows = foreach ($relative in $paths) {
         $relative + "`0" + (Get-FileHash -LiteralPath (Join-Path $Workspace $relative) -Algorithm SHA256).Hash.ToLowerInvariant()

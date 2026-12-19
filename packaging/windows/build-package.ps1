@@ -15,6 +15,7 @@ Set-StrictMode -Version Latest
 . (Join-Path $PSScriptRoot 'Invoke-LoggedNative.ps1')
 . (Join-Path $PSScriptRoot 'Get-SourceFingerprint.ps1')
 . (Join-Path $PSScriptRoot '../Copy-ReleaseResources.ps1')
+. (Join-Path $PSScriptRoot '../Get-RunnerTarget.ps1')
 
 $Architecture = $Architecture.ToLowerInvariant()
 $target = if ($Architecture -eq 'arm64') { 'aarch64-pc-windows-msvc' } else { 'x86_64-pc-windows-msvc' }
@@ -63,7 +64,7 @@ $savedEncodedFlags = $env:CARGO_ENCODED_RUSTFLAGS
 $previousLocation = Get-Location
 try {
     Set-Location -LiteralPath $workspace
-    $env:CARGO_TARGET_DIR = Join-Path $buildRootPath 'target'
+    $env:CARGO_TARGET_DIR = (Get-RunnerTarget) ?? (Join-Path $buildRootPath 'target')
     # Explicit --target isolates this flag from host build scripts and proc macros.
     [Environment]::SetEnvironmentVariable($flagsName, '-C target-feature=+crt-static')
     $env:RUSTFLAGS = $null

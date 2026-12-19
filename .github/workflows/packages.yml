@@ -14,7 +14,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: desktop-${{ github.ref }}
+  group: desktop-${{ github.sha }}
   cancel-in-progress: false
 
 env:
@@ -53,7 +53,11 @@ jobs:
           }
           rustup toolchain install "stable-$target" --profile minimal
           "RUSTUP_TOOLCHAIN=stable-$target" >> $env:GITHUB_ENV
-          "CARGO_TARGET_DIR=$env:RUNNER_TEMP/target" >> $env:GITHUB_ENV
+          "CARGO_TARGET_DIR=$(Join-Path $env:RUNNER_TEMP 'target')" >> $env:GITHUB_ENV
+          if ($IsWindows) {
+              $flags = 'CARGO_TARGET_' + $target.Replace('-','_').ToUpperInvariant() + '_RUSTFLAGS'
+              "$flags=-C target-feature=+crt-static" >> $env:GITHUB_ENV
+          }
           foreach ($path in 'local/bios','local/catalogs','roms/fmpac') {
               $null = New-Item -ItemType Directory -Path $path -Force
               Copy-Item "packaging/seed/$path/*" -Destination $path
@@ -65,7 +69,7 @@ jobs:
           $PSNativeCommandUseErrorActionPreference = $true
           $target = '${{ matrix.target }}'
           if ((rustc -vV) -cnotcontains "host: $target") { throw 'Wrong Rust host' }
-          cargo test --release --workspace --locked --target $target --quiet
+          cargo test --release --workspace --locked --target $target --no-fail-fast --quiet
       - name: Build and verify Windows setup
         if: runner.os == 'Windows'
         shell: pwsh

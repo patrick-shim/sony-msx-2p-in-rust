@@ -25,20 +25,8 @@ if (Test-Path -LiteralPath $destination) { throw "Refusing to replace $destinati
 
 $savedTarget = $env:CARGO_TARGET_DIR
 $savedMinimum = $env:MACOSX_DEPLOYMENT_TARGET
-# Reuse the native release objects built by this job's tests. Only accept the
-# runner's direct target child, never a linked path, checkout, or shared cache.
-$runnerTarget = $null
-if ($env:GITHUB_ACTIONS -ceq 'true' -and $env:RUNNER_TEMP -and $savedTarget -and
-    [IO.Path]::IsPathFullyQualified($env:RUNNER_TEMP) -and
-    $savedTarget -ceq (Join-Path $env:RUNNER_TEMP 'target') -and
-    (Test-Path -LiteralPath $savedTarget -PathType Container)) {
-    $parent = Get-Item -LiteralPath $env:RUNNER_TEMP -Force
-    $candidate = Get-Item -LiteralPath $savedTarget -Force
-    if ($parent.LinkType -or $candidate.LinkType -or $candidate.Parent.FullName -cne $parent.FullName) {
-        throw 'Refusing linked or redirected macOS runner target.'
-    }
-    $runnerTarget = $candidate.FullName
-}
+. (Join-Path $PSScriptRoot '../Get-RunnerTarget.ps1')
+$runnerTarget = Get-RunnerTarget
 $run = [IO.Directory]::CreateTempSubdirectory('msx-mac-').FullName
 $marker = Join-Path $run 'OWNER.txt'
 $id = [Guid]::NewGuid().ToString('N')

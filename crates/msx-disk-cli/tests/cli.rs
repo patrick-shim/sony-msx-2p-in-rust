@@ -151,7 +151,11 @@ fn format_requires_exact_size_without_force_and_preserves_refused_files() {
 
 #[test]
 fn parser_and_write_policy_refuse_source_and_workspace_code_targets() {
-    let source = text("D:/Desktop/sony-msx-hbf1xv-codex/NEVER-WRITE-disk-cli-test.dsk");
+    // Exercise confinement with a native absolute path, never the real reference.
+    // A Windows drive prefix on Unix would fail pathname parsing first.
+    let outside = TempWorkspace::new("disk-cli-outside");
+    let candidate = outside.join("sony-msx-hbf1xv-codex/forbidden.dsk");
+    let source = candidate.as_os_str();
     for arguments in [
         vec![text("--create"), source],
         vec![text("--format"), source, text("--force")],
@@ -161,6 +165,7 @@ fn parser_and_write_policy_refuse_source_and_workspace_code_targets() {
         let output = run(&arguments);
         code(&output, 3);
         assert!(output.stdout.is_empty());
+        assert!(!candidate.exists());
     }
     for arguments in [
         vec![text("--read"), text("x"), text("--sector"), text("1440")],
