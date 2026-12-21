@@ -82,6 +82,7 @@ Read the [desktop guide](docs/desktop.md), [Library guide](docs/library.md),
 | `crates/msx-disk-storage/`, `msx-disk-cli/` | Protected atomic files and standalone disk utility |
 | `crates/msx-software-db/`, `msx-rom-catalog-import/` | Optional metadata reader and CC0 catalog importer |
 | `crates/msx-media-library/` | Catalogs, bounded HTTPS/ZIP and immutable installs |
+| `crates/msx-v9988/` | V9988 HD packs: templates, draft upscales, checks and the reference compositor |
 | `crates/msx-session/` | Worker-owned machine/media, transactions and snapshots |
 | `crates/msx-desktop/src/ui/` | Layout, media, Library, input routing and the CPU/GPU display paths |
 | `crates/msx-desktop/src/backend/` | CPAL playback, keyboard, controllers and asynchronous Library jobs |
@@ -143,5 +144,5 @@ specified DC filter. Chip-identical PCM and analog Sony calibration are not
 certified. Supported profiles do not imply every historical board or catalog
 title is playable. Contracts and references: [graphics](docs/v9958.md),
 [floppy](docs/wd2793.md), [FDD timing](docs/fdd-timing.md), [audio](docs/audio.md),
-[cartridges](docs/cartridges.md), [peripherals](docs/peripherals-grounding.md),
+[cartridges](docs/cartridges.md), [V9988 HD packs](docs/v9988.md), [peripherals](docs/peripherals-grounding.md),
 [ROM detection](docs/rom-detection.md).

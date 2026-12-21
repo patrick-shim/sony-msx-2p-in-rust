@@ -52,6 +52,9 @@ pub struct SessionConfig {
     pub start_paused: bool,
     pub command_capacity: usize,
     pub live_queue: Option<PcmQueue>,
+    /// V9988 per-line tile/sprite capture for HD presentation. Changes no
+    /// guest-visible behavior; off by default because it costs host time.
+    pub enhanced_capture: bool,
 }
 impl SessionConfig {
     pub fn for_workspace(workspace: PathBuf) -> Self {
@@ -69,6 +72,7 @@ impl SessionConfig {
             start_paused: false,
             command_capacity: 64,
             live_queue: None,
+            enhanced_capture: false,
         }
     }
 }
@@ -95,6 +99,8 @@ pub enum Command {
         directory: PathBuf,
     },
     SetPaused(bool),
+    /// Turn V9988 HD capture on or off. Presentation only.
+    SetEnhancedCapture(bool),
     StepFrame,
     SetSpeed(u16),
     /// Explicit memory expansion; saves mounted stores and reboots on success.
@@ -325,6 +331,8 @@ pub struct Snapshot {
     /// Read-only text-layer view for accessibility and native acceptance tests.
     pub screen_text: String,
     pub video: Option<Arc<VideoFrame>>,
+    /// V9988 capture of the same field as `video`, when capture is on.
+    pub enhanced: Option<Arc<sony_msx::devices::vdp::capture::EnhancedFrame>>,
     pub disk: Option<DiskSnapshot>,
     pub disk_queue: DiskQueueSnapshot,
     pub cassette: Option<TapeSnapshot>,
@@ -370,6 +378,7 @@ impl Snapshot {
             mode: "No video".into(),
             screen_text: String::new(),
             video: None,
+            enhanced: None,
             disk: None,
             disk_queue: DiskQueueSnapshot::default(),
             cassette: None,

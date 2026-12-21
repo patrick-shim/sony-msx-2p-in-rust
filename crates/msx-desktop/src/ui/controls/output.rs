@@ -92,6 +92,7 @@ impl StudioApp {
                 }
             }
         });
+        self.hd_panel(ui);
     }
 }
 

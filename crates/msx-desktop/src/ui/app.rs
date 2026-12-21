@@ -82,6 +82,7 @@ pub(super) struct StudioApp {
     pub disk_shortcut_held: bool,
     pub library: super::library::LibraryPanel,
     pub session_tools: super::session_controls::SessionTools,
+    pub hd: super::hd::HdPanel,
 }
 
 impl StudioApp {
@@ -215,6 +216,7 @@ impl StudioApp {
             disk_shortcut_held: false,
             library,
             session_tools: super::session_controls::SessionTools::default(),
+            hd: super::hd::HdPanel::default(),
         }
     }
 }

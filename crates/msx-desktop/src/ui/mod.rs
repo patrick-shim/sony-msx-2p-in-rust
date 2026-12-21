@@ -8,6 +8,7 @@ mod controls;
 mod dialogs;
 mod disk_queue;
 mod glyphs;
+mod hd;
 mod indicators;
 mod library;
 mod media_bays;

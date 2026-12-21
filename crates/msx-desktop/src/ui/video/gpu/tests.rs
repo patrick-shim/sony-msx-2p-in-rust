@@ -38,3 +38,20 @@ fn scaler_compiles_and_reuses_native_storage() {
     scaler.prepare(&device, &queue, &resized, true);
     assert_ne!(scaler.source.as_ref().unwrap().texture, texture);
 }
+
+/// Both V9988 shaders parse and validate without a GPU adapter.
+#[test]
+fn v9988_shaders_validate() {
+    use wgpu::naga::{front::wgsl, valid};
+    for (name, source) in [
+        ("hd.wgsl", include_str!("hd.wgsl")),
+        ("hd_light.wgsl", include_str!("hd_light.wgsl")),
+        ("scaler.wgsl", include_str!("scaler.wgsl")),
+    ] {
+        let module = wgsl::parse_str(source)
+            .unwrap_or_else(|e| panic!("{name}: {}", e.emit_to_string(source)));
+        valid::Validator::new(valid::ValidationFlags::all(), valid::Capabilities::empty())
+            .validate(&module)
+            .unwrap_or_else(|e| panic!("{name}: {e:?}"));
+    }
+}

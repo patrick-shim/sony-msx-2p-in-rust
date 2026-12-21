@@ -155,13 +155,13 @@ impl KeyboardMapper {
         next[6][2] |= self.modifiers.alt;
         next[6][4] |= self.modifiers.mac_cmd;
         let mut edges = Vec::new();
-        for row in 0..16 {
-            for column in 0..8 {
-                if next[row][column] != self.matrix[row][column] {
+        for (row, (keys, held)) in next.iter().zip(&self.matrix).enumerate() {
+            for (column, (&pressed, &was)) in keys.iter().zip(held).enumerate() {
+                if pressed != was {
                     edges.push(KeyEdge {
                         row: row as u8,
                         column: column as u8,
-                        pressed: next[row][column],
+                        pressed,
                     });
                 }
             }

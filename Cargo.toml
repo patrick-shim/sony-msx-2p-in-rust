@@ -8,8 +8,8 @@ publish = false
 default-run = "sony-msx"
 
 [workspace]
-members = ["crates/msx-disk-image", "crates/msx-disk-storage", "crates/msx-disk-cli", "crates/msx-session", "crates/msx-desktop", "crates/msx-media-library", "crates/msx-rom-catalog-import", "crates/msx-software-db", "crates/msx-cassette-image"]
-default-members = [".", "crates/msx-disk-image", "crates/msx-disk-storage", "crates/msx-disk-cli", "crates/msx-session", "crates/msx-desktop", "crates/msx-media-library", "crates/msx-rom-catalog-import", "crates/msx-software-db", "crates/msx-cassette-image"]
+members = ["crates/msx-disk-image", "crates/msx-disk-storage", "crates/msx-disk-cli", "crates/msx-session", "crates/msx-desktop", "crates/msx-media-library", "crates/msx-rom-catalog-import", "crates/msx-software-db", "crates/msx-cassette-image", "crates/msx-v9988"]
+default-members = [".", "crates/msx-disk-image", "crates/msx-disk-storage", "crates/msx-disk-cli", "crates/msx-session", "crates/msx-desktop", "crates/msx-media-library", "crates/msx-rom-catalog-import", "crates/msx-software-db", "crates/msx-cassette-image", "crates/msx-v9988"]
 resolver = "3"
 
 [dependencies]

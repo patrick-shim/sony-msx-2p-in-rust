@@ -7,6 +7,27 @@ impl StudioApp {
         display: egui::Rect,
         frame: &Arc<msx_session::VideoFrame>,
     ) {
+        if let Some(format) = self.gpu_format
+            && let Some(pack) = self.hd.active_pack()
+            && let Some(capture) = self
+                .snapshot
+                .as_ref()
+                .and_then(|s| s.enhanced.clone())
+                .filter(|capture| capture.number == frame.number)
+        {
+            crate::ui::video::gpu::paint_hd(
+                ui.painter(),
+                display,
+                crate::ui::video::gpu::HdRequest {
+                    capture,
+                    pack: pack.clone(),
+                    light: self.hd.light,
+                },
+                format,
+                self.prefs.smooth_scaling,
+            );
+            return;
+        }
         if let Some(format) = self.gpu_format {
             crate::ui::video::gpu::paint(
                 ui.painter(),
