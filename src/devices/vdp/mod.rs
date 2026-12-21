@@ -1,6 +1,7 @@
 //! V9958 composition and CPU ports. The device owns its components; none retain
 //! references to the CPU, to this owner, or to other mutable components.
 
+pub mod capture;
 pub mod command;
 mod cpu_vram;
 pub mod frame;
@@ -10,6 +11,7 @@ pub mod sprites;
 pub mod timing;
 pub mod trace;
 
+use capture::{CaptureAccumulator, EnhancedFrame, LineCapture};
 use command::{CommandEngine, CommandSnapshot};
 use cpu_vram::{CpuReadResult, CpuVramRequest};
 use frame::{Frame, FrameAccumulator};
@@ -60,6 +62,8 @@ pub struct Vdp {
     sprites: SpriteEngine,
     frame: FrameAccumulator,
     trace: Option<GraphicsTrace>,
+    /// V9988 presentation capture; never guest-visible or saved.
+    capture: Option<CaptureAccumulator>,
 }
 #[derive(Default)]
 struct ScannedLine {
@@ -99,6 +103,7 @@ impl Default for Vdp {
             sprites: SpriteEngine::default(),
             frame: FrameAccumulator::default(),
             trace: None,
+            capture: None,
         }
     }
 }
@@ -144,6 +149,20 @@ impl Vdp {
     }
     pub fn graphics_trace(&self) -> Option<&GraphicsTrace> {
         self.trace.as_ref()
+    }
+    /// Turn V9988 per-line tile/sprite capture on or off. Presentation only:
+    /// no register, status, timing or pixel changes either way.
+    pub fn set_enhanced_capture(&mut self, enabled: bool) {
+        if enabled != self.capture.is_some() {
+            self.capture = enabled.then(CaptureAccumulator::default);
+        }
+    }
+    pub fn enhanced_capture(&self) -> bool {
+        self.capture.is_some()
+    }
+    /// The most recently sealed captured field, when capture is enabled.
+    pub fn enhanced_frame(&self) -> Option<&std::sync::Arc<EnhancedFrame>> {
+        self.capture.as_ref()?.completed()
     }
     fn record(&mut self, event: Event) {
         if let Some(trace) = &mut self.trace {
@@ -242,6 +261,12 @@ impl Vdp {
         let Some(scanline) = self.scanline.take() else {
             return;
         };
+        if self.capture.is_some() {
+            let capture = self.capture_line(&scanline);
+            if let Some(accumulator) = &mut self.capture {
+                accumulator.record(capture);
+            }
+        }
         self.frame.record(
             usize::from(scanline.line),
             self.clock.field,
@@ -316,6 +341,11 @@ impl Vdp {
                 };
                 let backdrop = render::backdrop_rgb(&context, 0);
                 self.frame.seal(self.clock.frames, field, backdrop);
+                let interlaced = self.registers[9] & 8 != 0;
+                let display_lines = self.display_lines();
+                if let Some(capture) = &mut self.capture {
+                    capture.seal(self.clock.frames, interlaced, display_lines);
+                }
                 self.blink.frame(self.registers[13]);
                 self.record(Event::Frame {
                     number: self.clock.frames,
@@ -323,6 +353,35 @@ impl Vdp {
                 });
             }
             delta -= chunk;
+        }
+    }
+    fn capture_line(&self, scanline: &ScannedLine) -> LineCapture {
+        let registers = self.display_registers();
+        let context = RenderContext {
+            registers: &registers,
+            palette: &self.palette,
+            vram: self.vram.as_slice(),
+            field: self.clock.field,
+            blink_on: self.blink.on,
+        };
+        let line = usize::from(scanline.line);
+        let background = render::render_line(&context, line);
+        let (sprites, owner) = sprites::capture_line(&context, scanline.line);
+        let scale = (scanline.width / 256).max(1);
+        LineCapture {
+            line: scanline.line,
+            width: scanline.width as u16,
+            native: scanline.pixels.clone(),
+            background: (0..scanline.width)
+                .map(|x| background[x * background.len() / scanline.width])
+                .collect(),
+            backdrop: render::backdrop_rgb(&context, 1),
+            tiles: render::tile_refs(&context, line),
+            sprites,
+            owner,
+            sprite_shift: -timing::signed_nibble(registers[18]) * scale as i16,
+            sprite_scale: scale as u8,
+            masked: registers[25] & 2 != 0,
         }
     }
     pub fn text_columns(&self) -> Option<usize> {

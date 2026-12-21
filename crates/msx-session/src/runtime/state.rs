@@ -112,6 +112,10 @@ impl Runtime {
             .bus
             .audio
             .set_live_queue(self.config.live_queue.clone());
+        candidate
+            .bus
+            .vdp
+            .set_enhanced_capture(self.config.enhanced_capture);
         self.machine = Some(candidate);
         self.media = media;
         self.config.bios_directory = PathBuf::from(&state.bios_directory);

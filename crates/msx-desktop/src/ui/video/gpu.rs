@@ -24,6 +24,9 @@ pub(in crate::ui) fn paint(
     ));
 }
 
+mod hd;
+pub(in crate::ui) use hd::{HdRequest, paint as paint_hd};
+
 #[cfg(test)]
 mod tests;
 
@@ -140,13 +143,7 @@ impl Scaler {
         frame: &Arc<VideoFrame>,
         smooth: bool,
     ) {
-        if self.smooth != Some(smooth) {
-            let mut modes = [0; 8];
-            modes[..4].copy_from_slice(&u32::from(smooth).to_le_bytes());
-            modes[4..].copy_from_slice(&u32::from(self.format.is_srgb()).to_le_bytes());
-            queue.write_buffer(&self.options, 0, &modes);
-            self.smooth = Some(smooth);
-        }
+        self.set_options(queue, smooth);
         let size = wgpu::Extent3d {
             width: frame.width as u32,
             height: frame.height as u32,
@@ -185,6 +182,39 @@ impl Scaler {
     }
 }
 
+impl Scaler {
+    fn set_options(&mut self, queue: &wgpu::Queue, smooth: bool) {
+        if self.smooth != Some(smooth) {
+            let mut modes = [0; 8];
+            modes[..4].copy_from_slice(&u32::from(smooth).to_le_bytes());
+            modes[4..].copy_from_slice(&u32::from(self.format.is_srgb()).to_le_bytes());
+            queue.write_buffer(&self.options, 0, &modes);
+            self.smooth = Some(smooth);
+        }
+    }
+    /// Bind any RGBA texture view as the scaler's source image.
+    fn bind(&self, device: &wgpu::Device, view: &wgpu::TextureView) -> wgpu::BindGroup {
+        device.create_bind_group(&wgpu::BindGroupDescriptor {
+            label: Some("MSX video scaler source"),
+            layout: &self.pipeline.get_bind_group_layout(0),
+            entries: &[
+                wgpu::BindGroupEntry {
+                    binding: 0,
+                    resource: wgpu::BindingResource::TextureView(view),
+                },
+                wgpu::BindGroupEntry {
+                    binding: 1,
+                    resource: wgpu::BindingResource::Sampler(&self.sampler),
+                },
+                wgpu::BindGroupEntry {
+                    binding: 2,
+                    resource: self.options.as_entire_binding(),
+                },
+            ],
+        })
+    }
+}
+
 struct Source {
     texture: wgpu::Texture,
     group: wgpu::BindGroup,
@@ -205,24 +235,7 @@ impl Source {
             view_formats: &[],
         });
         let view = texture.create_view(&Default::default());
-        let group = device.create_bind_group(&wgpu::BindGroupDescriptor {
-            label,
-            layout: &scaler.pipeline.get_bind_group_layout(0),
-            entries: &[
-                wgpu::BindGroupEntry {
-                    binding: 0,
-                    resource: wgpu::BindingResource::TextureView(&view),
-                },
-                wgpu::BindGroupEntry {
-                    binding: 1,
-                    resource: wgpu::BindingResource::Sampler(&scaler.sampler),
-                },
-                wgpu::BindGroupEntry {
-                    binding: 2,
-                    resource: scaler.options.as_entire_binding(),
-                },
-            ],
-        });
+        let group = scaler.bind(device, &view);
         Self {
             texture,
             group,

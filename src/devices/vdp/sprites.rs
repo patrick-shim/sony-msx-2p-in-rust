@@ -283,6 +283,201 @@ impl SpriteEngine {
     }
 }
 
+/// One selected sprite with the identity data the V9988 capture needs.
+#[derive(Clone, Copy)]
+struct Captured {
+    layer: Layer,
+    index: u8,
+    y: u8,
+    row: u8,
+    row_sub: u8,
+    pattern_key: u64,
+    exact_key: u64,
+}
+
+/// V9988 capture for one line: displayed sprites (CC groups merged into their
+/// base) in priority order, plus the sprite-plane owner of every dot. Uses the
+/// same selection, limit and color rules as `evaluate_line` but never touches
+/// status, collision or any other guest-visible state.
+pub fn capture_line(
+    ctx: &super::render::RenderContext<'_>,
+    line: u16,
+) -> (Vec<super::capture::SpriteRef>, Vec<u8>) {
+    use super::capture::{Fnv64, NO_OWNER, SpriteRef};
+    let regs = ctx.registers;
+    let vram = ctx.vram;
+    let mut owner = vec![NO_OWNER; 256];
+    let Some(mode) = SpriteMode::decode(regs) else {
+        return (Vec::new(), owner);
+    };
+    let height = if regs[9] & 128 == 0 { 192 } else { 212 };
+    if line >= height || regs[1] & 64 == 0 || regs[8] & 2 != 0 {
+        return (Vec::new(), owner);
+    }
+    let planar = mode == SpriteMode::Two && regs[0] & 10 == 10;
+    let size = if regs[1] & 2 == 0 { 8usize } else { 16 };
+    let scale = if regs[1] & 1 == 0 { 1usize } else { 2 };
+    let attribute_base = (usize::from(regs[11] & 3) << 15) | (usize::from(regs[5]) << 7);
+    let pattern_base = usize::from(regs[6] & 63) << 11;
+    let zero_is_opaque = regs[8] & 0x20 != 0;
+    let mut selected: Vec<Captured> = Vec::with_capacity(8);
+    for sprite in 0..32usize {
+        let entry = |offset| {
+            if mode == SpriteMode::Two {
+                attribute_address(regs, 512 + sprite * 4 + offset)
+            } else {
+                attribute_base + sprite * 4 + offset
+            }
+        };
+        let y = read(vram, entry(0), planar);
+        if y == mode.terminator() {
+            break;
+        }
+        let row = (line as u8)
+            .wrapping_sub(1)
+            .wrapping_add(regs[23])
+            .wrapping_sub(y) as usize;
+        if row >= size * scale {
+            continue;
+        }
+        if selected.len() == mode.limit() {
+            break;
+        }
+        let pattern_row = row / scale;
+        let number = read(vram, entry(2), planar) & if size == 16 { 0xfc } else { 255 };
+        let attribute_of = |pattern_row: usize| {
+            if mode == SpriteMode::Two {
+                read(
+                    vram,
+                    attribute_address(regs, sprite * 16 + pattern_row),
+                    planar,
+                )
+            } else {
+                read(vram, entry(3), false)
+            }
+        };
+        let attributes = attribute_of(pattern_row);
+        let mut pattern = 0;
+        for column in 0..size {
+            let byte = read(
+                vram,
+                pattern_base + usize::from(number) * 8 + pattern_row + (column / 8) * 16,
+                planar,
+            );
+            if byte & (0x80 >> (column & 7)) != 0 {
+                for doubled in 0..scale {
+                    pattern |= 0x8000_0000 >> (column * scale + doubled);
+                }
+            }
+        }
+        // Identity covers every row of the sprite, not just this line.
+        let mut hash = Fnv64::default();
+        hash.byte(if mode == SpriteMode::Two { 0x82 } else { 0x81 });
+        hash.byte(size as u8);
+        hash.byte(scale as u8);
+        let mut colors = [0u8; 16];
+        for (row, color) in colors.iter_mut().enumerate().take(size) {
+            for half in 0..size / 8 {
+                hash.byte(read(
+                    vram,
+                    pattern_base + usize::from(number) * 8 + row + half * 16,
+                    planar,
+                ));
+            }
+            // EC moves a sprite; it does not change its appearance.
+            *color = attribute_of(row) & 0x7f;
+            hash.byte(*color);
+        }
+        let pattern_key = hash.finish();
+        for &color in &colors[..size] {
+            hash.bytes(&if color & 15 == 0 && !zero_is_opaque {
+                [0, 0, 0]
+            } else {
+                super::render::sprite_color_rgb(ctx, color & 15)
+            });
+        }
+        let x =
+            i16::from(read(vram, entry(1), planar)) - if attributes & 128 != 0 { 32 } else { 0 };
+        selected.push(Captured {
+            layer: Layer {
+                pattern,
+                x,
+                attributes,
+            },
+            index: sprite as u8,
+            y,
+            row: pattern_row as u8,
+            row_sub: (row % scale) as u8,
+            pattern_key,
+            exact_key: hash.finish(),
+        });
+    }
+    let first = if mode == SpriteMode::One {
+        0
+    } else {
+        selected
+            .iter()
+            .position(|sprite| !sprite.layer.color_combine())
+            .unwrap_or(selected.len())
+    };
+    // Merge each base sprite with its following contiguous CC sprites.
+    let mut refs = Vec::new();
+    let mut group_of = [NO_OWNER; 8];
+    let mut index = first;
+    while index < selected.len() {
+        let base = selected[index];
+        let mut pattern = Fnv64::default();
+        let mut exact = Fnv64::default();
+        pattern.u64(base.pattern_key);
+        exact.u64(base.exact_key);
+        let mut end = index + 1;
+        while mode == SpriteMode::Two && end < selected.len() && selected[end].layer.color_combine()
+        {
+            let member = selected[end];
+            for hash in [&mut pattern, &mut exact] {
+                hash.bytes(&(member.layer.x - base.layer.x).to_le_bytes());
+                hash.byte(member.y.wrapping_sub(base.y));
+            }
+            pattern.u64(member.pattern_key);
+            exact.u64(member.exact_key);
+            end += 1;
+        }
+        for slot in group_of.iter_mut().take(end).skip(index) {
+            *slot = refs.len() as u8;
+        }
+        let combined = end - index - 1;
+        refs.push(SpriteRef {
+            x: base.layer.x,
+            row: base.row,
+            row_sub: base.row_sub,
+            size: size as u8,
+            magnified: scale == 2,
+            index: base.index,
+            combined: combined as u8,
+            pattern_key: if combined == 0 {
+                base.pattern_key
+            } else {
+                pattern.finish()
+            },
+            exact_key: if combined == 0 {
+                base.exact_key
+            } else {
+                exact.finish()
+            },
+        });
+        index = end;
+    }
+    for (x, owner) in owner.iter_mut().enumerate() {
+        for (index, sprite) in selected.iter().enumerate().skip(first) {
+            if sprite.layer.has_dot(x) && (sprite.layer.color() != 0 || zero_is_opaque) {
+                *owner = group_of[index];
+                break;
+            }
+        }
+    }
+    (refs, owner)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

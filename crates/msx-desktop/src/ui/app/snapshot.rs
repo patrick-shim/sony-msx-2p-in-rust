@@ -107,5 +107,6 @@ impl StudioApp {
             self.audio_paused = paused;
         }
         self.snapshot = Some(next);
+        self.sync_hd();
     }
 }

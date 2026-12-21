@@ -62,10 +62,13 @@ state_fields!(Vdp {
     commands,
     sprites,
     frame,
-} skip{trace});
+} skip{trace, capture});
 impl Vdp {
     fn validate_state(&mut self) -> Result<(), StateError> {
         self.trace = None;
+        if let Some(capture) = &mut self.capture {
+            capture.discard_partial();
+        }
         if self.clock.frames > self.clock.cycles / (262 * 228) + 1
             || self.pointer > 0x3fff
             || self.registers[15] > 15

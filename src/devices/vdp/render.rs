@@ -359,6 +359,130 @@ pub fn render_line(ctx: &RenderContext<'_>, line: usize) -> Vec<[u8; 3]> {
     row
 }
 
+/// V9988 capture: the 8x8 cells crossing one line, with the same scroll,
+/// adjust, page and table masking as `render_line`. Tile modes identify name
+/// table cells; bitmap modes identify the VRAM-aligned 8x8 block of the shown
+/// page (games that blit aligned tiles into a bitmap page reuse identical
+/// blocks). Text and multicolor have no cell identity and return nothing.
+/// Presentation only; reads no state that `render_line` does not.
+pub fn tile_refs(ctx: &RenderContext<'_>, line: usize) -> Vec<super::capture::TileRef> {
+    use super::capture::{Fnv64, TileKind, TileRef};
+    let r = ctx.registers;
+    let mode = DisplayMode::decode(r);
+    let yjk = yjk_enabled(r);
+    let kind = match mode {
+        DisplayMode::Graphic1 => TileKind::Graphic1,
+        DisplayMode::Graphic2 => TileKind::Graphic2,
+        DisplayMode::Graphic3 => TileKind::Graphic3,
+        _ if yjk => TileKind::Yjk,
+        DisplayMode::Graphic4 => TileKind::Graphic4,
+        DisplayMode::Graphic5 => TileKind::Graphic5,
+        DisplayMode::Graphic6 => TileKind::Graphic6,
+        DisplayMode::Graphic7 => TileKind::Graphic7,
+        _ => return Vec::new(),
+    };
+    if line >= display_height(r) || r[1] & 64 == 0 {
+        return Vec::new();
+    }
+    let width = display_width(r);
+    let scale = if width == 512 { 2 } else { 1 };
+    let fine = usize::from(r[27] & 7) * scale;
+    let coarse = usize::from(r[26] & 31) * 8 * scale;
+    let shift = horizontal_adjust(r) + fine as isize;
+    let bitmap = mode.is_bitmap();
+    let y = if bitmap {
+        (line + usize::from(r[23])) & ((usize::from(r[2] & 31) << 3) | 7)
+    } else {
+        (line + usize::from(r[23])) & 255
+    };
+    let pattern_mask = (usize::from(r[4]) << 11) | 0x7ff;
+    let color_mask = (usize::from(r[10] & 7) << 14) | (usize::from(r[3]) << 6) | 0x3f;
+    let mut refs: Vec<TileRef> = Vec::new();
+    let mut last = None;
+    for x in 0..width {
+        let position = x as isize - shift;
+        if !(0..width as isize).contains(&position) {
+            continue;
+        }
+        let source = position as usize + coarse;
+        let wrap = source >= width;
+        let source = source % width;
+        let page = if bitmap {
+            bitmap_page(ctx, if yjk { DisplayMode::Graphic7 } else { mode }, wrap)
+        } else {
+            usize::from((r[26] & 32 != 0) ^ wrap)
+        };
+        if last == Some((source / 8, page)) {
+            continue;
+        }
+        last = Some((source / 8, page));
+        let mut hash = Fnv64::default();
+        hash.byte(kind as u8);
+        let mut pattern = [0; 8];
+        let mut colors = [0; 8];
+        if bitmap {
+            let layout = if yjk { DisplayMode::Graphic7 } else { mode };
+            let stride = layout.bytes_per_line().expect("bitmap layout");
+            let bpp = usize::from(layout.bits_per_pixel().expect("bitmap layout"));
+            for (row, first_byte) in pattern.iter_mut().enumerate() {
+                let row_base = page * stride * 256 + ((y & !7) | row) * stride;
+                let first = row_base + source / 8 * bpp;
+                for offset in 0..bpp {
+                    let byte = bitmap_byte(ctx, first + offset, layout.planar());
+                    hash.byte(byte);
+                    if offset == 0 {
+                        *first_byte = byte;
+                    }
+                }
+            }
+        } else {
+            let code = usize::from(name_byte(ctx, mode, (y / 8) * 32 + source / 8, page != 0));
+            for row in 0..8 {
+                let row_y = (y & !7) | row;
+                (pattern[row], colors[row]) = match kind {
+                    TileKind::Graphic1 => (
+                        read(ctx, pattern_mask & (0x1f800 | (code * 8) | row)),
+                        read(ctx, color_mask & (0x1ffc0 | (code / 8))),
+                    ),
+                    _ => {
+                        let index = 0x1e000 | ((row_y / 64) * 2048) | (code * 8) | row;
+                        (
+                            read(ctx, pattern_mask & index),
+                            read(ctx, color_mask & index),
+                        )
+                    }
+                };
+            }
+            hash.bytes(&pattern);
+            hash.bytes(&colors);
+        }
+        let pattern_key = hash.finish();
+        if bitmap {
+            // Exact identity: every palette entry and the color-0 backdrop.
+            for &entry in ctx.palette {
+                hash.bytes(&entry.to_le_bytes());
+            }
+            hash.bytes(&backdrop_rgb(ctx, 1));
+            hash.byte(r[8] & 0x20);
+        } else {
+            for &color in &colors {
+                hash.bytes(&palette_content(ctx, color >> 4, 1));
+                hash.bytes(&palette_content(ctx, color & 15, 1));
+            }
+        }
+        refs.push(TileRef {
+            x: (x as isize - (source % 8) as isize) as i16,
+            row: (y & 7) as u8,
+            kind,
+            pattern_key,
+            exact_key: hash.finish(),
+            pattern,
+            colors,
+        });
+    }
+    refs
+}
+
 /// Frozen current-field image. Temporal weaving belongs to the raster owner.
 pub fn render_rgb(ctx: &RenderContext<'_>) -> (usize, usize, Vec<u8>) {
     let width = display_width(ctx.registers);

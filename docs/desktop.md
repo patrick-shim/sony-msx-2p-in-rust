@@ -77,6 +77,10 @@ Both are always available under **Tools → Picture**.
 - **Soft scanlines** adds a display effect. These choices leave guest
   graphics registers and timing unchanged.
 
+**V9988 HD** in the same panel loads an HD pack folder, toggles 2.5D
+lighting and records new tiles while you play. See the
+[V9988 guide](v9988.md).
+
 Select the volume percentage to open the same panel. Playback starts at
 70% with 18 dB boost. Volume, mute, boost and peak limiting affect playback
 only. System volume and recorded PCM remain unchanged. The level meter

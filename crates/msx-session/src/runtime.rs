@@ -82,6 +82,7 @@ struct Runtime {
     stats_frames: u64,
     presented_frames: u64,
     video: Option<Arc<VideoFrame>>,
+    enhanced: Option<Arc<sony_msx::devices::vdp::capture::EnhancedFrame>>,
     cpu_trace: Option<TraceWriter<Vec<u8>>>,
     last_cpu_trace: Option<Vec<u8>>,
 }
@@ -201,6 +202,7 @@ impl Runtime {
             stats_frames: 0,
             presented_frames: 0,
             video: None,
+            enhanced: None,
             cpu_trace: None,
             last_cpu_trace: None,
         };
@@ -560,6 +562,15 @@ impl Runtime {
                     if self.paused { " (paused)" } else { "" }
                 );
                 self.activity(ActivityLevel::Info, self.state.status.clone());
+            }
+            Command::SetEnhancedCapture(enabled) => {
+                self.config.enhanced_capture = enabled;
+                if let Some(machine) = &mut self.machine {
+                    machine.bus.vdp.set_enhanced_capture(enabled);
+                }
+                if !enabled {
+                    self.enhanced = None;
+                }
             }
             Command::SetFddMode(mode) => {
                 if let Some(machine) = &mut self.machine {
@@ -1125,6 +1136,10 @@ impl Runtime {
             .bus
             .audio
             .set_live_queue(self.config.live_queue.clone());
+        candidate
+            .bus
+            .vdp
+            .set_enhanced_capture(self.config.enhanced_capture);
         self.machine = Some(candidate);
         self.powered = true;
         self.config.bios_directory = directory;
@@ -1272,6 +1287,7 @@ impl Runtime {
     fn update_video(&mut self) {
         if !self.powered {
             self.video = None;
+            self.enhanced = None;
             self.state.screen_text.clear();
             return;
         }
@@ -1292,6 +1308,12 @@ impl Runtime {
                 .bus
                 .vdp
                 .text_screen();
+            self.enhanced = self
+                .machine
+                .as_ref()
+                .and_then(|vm| vm.bus.vdp.enhanced_frame())
+                .filter(|captured| captured.number == frame.number)
+                .cloned();
             self.video = Some(Arc::new(VideoFrame {
                 number: frame.number,
                 width: frame.width,
@@ -1336,6 +1358,7 @@ impl Runtime {
             .map(crate::telemetry::device_indicators)
             .unwrap_or_default();
         self.state.video = self.video.clone();
+        self.state.enhanced = self.enhanced.clone();
         let (disk, carts) = self.media.snapshots(self.machine.as_ref());
         self.state.disk = disk;
         self.state.disk_queue = self.media.disk_queue();

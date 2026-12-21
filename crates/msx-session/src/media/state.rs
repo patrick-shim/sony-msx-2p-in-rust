@@ -74,13 +74,13 @@ impl Media {
             firmware: firmware.next().expect("seven images"),
         };
         let mut carts: [Option<(MapperKind, Vec<u8>)>; 2] = [None, None];
-        for i in 0..2 {
+        for (i, cart) in carts.iter_mut().enumerate() {
             match (&metadata.cartridges[i], &state.cartridges[i]) {
                 (None, None) => {}
                 (Some(identity), Some(path)) => {
                     let kind: MapperKind = identity.mapper.parse().map_err(error)?;
                     let (_, bytes) = self.read_rom(Path::new(path), kind)?;
-                    carts[i] = Some((kind, bytes));
+                    *cart = Some((kind, bytes));
                 }
                 _ => return Err("State cartridge manifest does not match its machine".into()),
             }

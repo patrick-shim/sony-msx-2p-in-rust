@@ -19,6 +19,7 @@ sony-msx = { path = "../.." }
 msx-session = { path = "../msx-session" }
 msx-disk-storage = { path = "../msx-disk-storage" }
 msx-media-library = { path = "../msx-media-library" }
+msx-v9988 = { path = "../msx-v9988" }
 eframe = { version = "=0.33.3", default-features = false, features = ["default_fonts", "wgpu", "glow", "accesskit", "x11", "wayland"] }
 egui = { version = "=0.33.3", default-features = false, features = ["default_fonts"] }
 cpal = "=0.16.0"

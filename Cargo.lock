@@ -2060,6 +2060,7 @@ dependencies = [
  "msx-disk-storage",
  "msx-media-library",
  "msx-session",
+ "msx-v9988",
  "rfd",
  "rustls",
  "semver",
@@ -2123,6 +2124,17 @@ dependencies = [
 [[package]]
 name = "msx-software-db"
 version = "0.1.0"
+
+[[package]]
+name = "msx-v9988"
+version = "0.1.0"
+dependencies = [
+ "png",
+ "serde",
+ "serde_json",
+ "sha2",
+ "sony-msx",
+]
 
 [[package]]
 name = "naga"
