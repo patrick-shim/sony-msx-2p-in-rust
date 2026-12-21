@@ -149,6 +149,17 @@ fn draft_pack_replaces_cells_and_round_trips_through_files() {
 
     upscale_template(&template_dir, &pack_dir, 4, true).unwrap();
     let pack = Pack::load(&pack_dir).unwrap();
+    // Choosing the sheets folder or pack.json itself finds the same pack.
+    assert_eq!(
+        Pack::load(&pack_dir.join("sheets")).unwrap().root,
+        pack.root
+    );
+    assert_eq!(
+        Pack::load(&pack_dir.join("pack.json")).unwrap().root,
+        pack.root
+    );
+    let missing = Pack::load(&scratch.0.join("nothing")).unwrap_err();
+    assert!(missing.contains("choose the pack folder"), "{missing}");
     assert_eq!(pack.scale(), 4);
     assert!(pack.accepts_rom(&"ab".repeat(32)));
     assert!(!pack.accepts_rom(&"cd".repeat(32)));

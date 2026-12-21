@@ -165,7 +165,19 @@ pub struct Pack {
 }
 
 impl Pack {
-    pub fn load(root: &Path) -> Result<Self, String> {
+    /// Load the pack at `path`: its folder, `pack.json` itself, or any
+    /// folder or file inside the pack (such as `sheets`).
+    pub fn load(path: &Path) -> Result<Self, String> {
+        let root = path
+            .ancestors()
+            .take(3)
+            .find(|dir| dir.join("pack.json").is_file())
+            .ok_or_else(|| {
+                format!(
+                    "no pack.json in {} or its parent folders; choose the pack folder",
+                    path.display()
+                )
+            })?;
         let text = fs::read_to_string(root.join("pack.json"))
             .map_err(|e| format!("{}: {e}", root.join("pack.json").display()))?;
         let manifest: Manifest =
